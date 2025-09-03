@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ThunderCats Tactics 3D</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            overflow: hidden;
+            font-family: 'Arial', sans-serif;
+            background: #000;
+        }
+        
+        #game-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        #loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, #0f172a, #1e293b);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .loader {
+            width: 80px;
+            height: 80px;
+            border: 8px solid rgba(245, 158, 11, 0.3);
+            border-top: 8px solid #f59e0b;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        #loading-text {
+            color: #f59e0b;
+            font-size: 24px;
+            text-align: center;
+        }
+        
+        #ui-container {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 15px;
+            padding: 15px;
+            background: rgba(15, 23, 42, 0.8);
+            border-radius: 15px;
+            border: 2px solid #f59e0b;
+            backdrop-filter: blur(10px);
+        }
+        
+        .action-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(45deg, #1e40af, #3b82f6);
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+        
+        .action-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.5);
+        }
+        
+        .action-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        #character-info {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(15, 23, 42, 0.8);
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid #f59e0b;
+            color: white;
+            backdrop-filter: blur(10px);
+        }
+        
+        #turn-indicator {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(15, 23, 42, 0.8);
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid #60a5fa;
+            color: white;
+            backdrop-filter: blur(10px);
+        }
+        
+        .health-bar {
+            width: 100%;
+            height: 8px;
+            background: #444;
+            border-radius: 4px;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+        
+        .health-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ef4444, #22c55e);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+        
+        #main-menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, #0f172a, #1e293b);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+        }
+        
+        .menu-title {
+            font-size: 48px;
+            color: #f59e0b;
+            text-shadow: 0 0 20px rgba(245, 158, 11, 0.5);
+            margin-bottom: 40px;
+            text-align: center;
+        }
+        
+        .menu-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .menu-btn {
+            padding: 20px 40px;
+            background: linear-gradient(45deg, #1e40af, #3b82f6);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .menu-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(59, 130, 246, 0.3);
+        }
+        
+        #mission-briefing {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(15, 23, 42, 0.95);
+            padding: 30px;
+            border-radius: 15px;
+            border: 3px solid #f59e0b;
+            color: white;
+            max-width: 500px;
+            width: 90%;
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+        }
+        
+        .briefing-title {
+            color: #f59e0b;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .briefing-text {
+            margin-bottom: 15px;
+            line-height: 1.6;
+        }
+        
+        .briefing-reward {
+            color: #f59e0b;
+            font-weight: bold;
+            margin-top: 20px;
+            text-align: center;
+        }
+        
+        #start-mission-btn {
+            margin-top: 25px;
+            padding: 15px 30px;
+            background: linear-gradient(45deg, #dc2626, #f59e0b);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+    <div id="loading-screen">
+        <div class="loader"></div>
+        <div id="loading-text">Φόρτωση ThunderCats Tactics...</div>
+    </div>
+
+    <div id="main-menu">
+        <h1 class="menu-title">THUNDERCATS TACTICS</h1>
+        <div class="menu-buttons">
+            <button class="menu-btn" id="new-game-btn">Νέο Παιχνίδι</button>
+            <button class="menu-btn" id="continue-btn">Συνέχεια</button>
+            <button class="menu-btn" id="settings-btn">Ρυθμίσεις</button>
+        </div>
+    </div>
+
+    <div id="mission-briefing" style="display: none;">
+        <h2 class="briefing-title">Αποστολή 1: Άμυνα του Cats Lair</h2>
+        <p class="briefing-text">Οι Mutants του Mumm-Ra επιτίθενται στο Cats Lair! Οι ThunderCats πρέπει να αμυνθούν και να προστατέψουν τον πυρήνα ενέργειας.</p>
+        <p class="briefing-text">Χρησιμοποίησε τις ικανότητες κάθε ThunderCat για να νικήσεις τους εχθρούς.</p>
+        <p class="briefing-reward">Ανταμοιβή: Πρόσβαση στην Τεχνολογία Thunderium</p>
+        <button id="start-mission-btn">Έναρξη Αποστολής</button>
+    </div>
+
+    <div id="game-container"></div>
+
+    <div id="character-info" style="display: none;">
+        <h3>Lion-O</h3>
+        <div>Υγεία: <span id="health-value">100/100</span></div>
+        <div class="health-bar">
+            <div class="health-fill" style="width: 100%;"></div>
+        </div>
+        <div>Πόντοι Δράσης: <span id="ap-value">2</span></div>
+    </div>
+
+    <div id="turn-indicator" style="display: none;">
+        <h3>Γύρος Παίκτη</h3>
+    </div>
+
+    <div id="ui-container" style="display: none;">
+        <button class="action-btn" id="move-btn">↑</button>
+        <button class="action-btn" id="attack-btn">⚔️</button>
+        <button class="action-btn" id="ability-btn">✨</button>
+        <button class="action-btn" id="end-turn-btn">✓</button>
+    </div>
+
+    <script>
+        // Game State
+        const gameState = {
+            scene: null,
+            camera: null,
+            renderer: null,
+            controls: null,
+            characters: [],
+            selectedCharacter: null,
+            currentMission: 1,
+            grid: [],
+            gridSize: 20,
+            cellSize: 2,
+            isPlayerTurn: true
+        };
+
+        // Initialize the game
+        async function initGame() {
+            // Setup Three.js
+            setupScene();
+            
+            // Create game environment
+            createEnvironment();
+            
+            // Create grid
+            createGrid();
+            
+            // Load characters
+            await loadCharacters();
+            
+            // Setup lights
+            setupLights();
+            
+            // Setup event listeners
+            setupEventListeners();
+            
+            // Start animation loop
+            animate();
+            
+            // Hide loading screen
+            document.getElementById('loading-screen').style.display = 'none';
+            
+            // Show mission briefing
+            document.getElementById('mission-briefing').style.display = 'block';
+        }
+
+        function setupScene() {
+            // Create scene
+            gameState.scene = new THREE.Scene();
+            gameState.scene.background = new THREE.Color(0x0f172a);
+            
+            // Create camera
+            gameState.camera = new THREE.PerspectiveCamera(
+                75,
+                window.innerWidth / window.innerHeight,
+                0.1,
+                1000
+            );
+            gameState.camera.position.set(20, 25, 20);
+            gameState.camera.lookAt(0, 0, 0);
+            
+            // Create renderer
+            gameState.renderer = new THREE.WebGLRenderer({ antialias: true });
+            gameState.renderer.setSize(window.innerWidth, window.innerHeight);
+            gameState.renderer.shadowMap.enabled = true;
+            document.getElementById('game-container').appendChild(gameState.renderer.domElement);
+            
+            // Add orbit controls
+            gameState.controls = new THREE.OrbitControls(gameState.camera, gameState.renderer.domElement);
+            gameState.controls.enableDamping = true;
+        }
+
+        function createEnvironment() {
+            // Create ground
+            const groundGeometry = new THREE.PlaneGeometry(100, 100);
+            const groundMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x1e293b,
+                roughness: 0.8,
+                metalness: 0.2
+            });
+            const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            gameState.scene.add(ground);
+            
+            // Add some environment elements
+            createEnvironmentElements();
+        }
+
+        function createEnvironmentElements() {
+            // Add rocks
+            for (let i = 0; i < 10; i++) {
+                const rockGeometry = new THREE.DodecahedronGeometry(Math.random() * 1.5 + 0.5);
+                const rockMaterial = new THREE.MeshStandardMaterial({ 
+                    color: 0x475569,
+                    roughness: 0.9
+                });
+                const rock = new THREE.Mesh(rockGeometry, rockMaterial);
+                rock.position.set(
+                    Math.random() * 40 - 20,
+                    0,
+                    Math.random() * 40 - 20
+                );
+                rock.castShadow = true;
+                rock.receiveShadow = true;
+                gameState.scene.add(rock);
+            }
+            
+            // Add crystals (cover)
+            for (let i = 0; i < 15; i++) {
+                const crystalGeometry = new THREE.ConeGeometry(0.8, 2, 4);
+                const crystalMaterial = new THREE.MeshStandardMaterial({ 
+                    color: 0x60a5fa,
+                    emissive: 0x1e40af,
+                    emissiveIntensity: 0.3,
+                    transparent: true,
+                    opacity: 0.8
+                });
+                const crystal = new THREE.Mesh(crystalGeometry, crystalMaterial);
+                crystal.position.set(
+                    Math.round(Math.random() * 18 - 9) * 2,
+                    1,
+                    Math.round(Math.random() * 18 - 9) * 2
+                );
+                crystal.castShadow = true;
+                gameState.scene.add(crystal);
+            }
+        }
+
+        function createGrid() {
+            // Create grid helper
+            const gridHelper = new THREE.GridHelper(gameState.gridSize * gameState.cellSize, gameState.gridSize);
+            gridHelper.position.y = 0.1;
+            gameState.scene.add(gridHelper);
+            
+            // Initialize grid array
+            for (let z = 0; z < gameState.gridSize; z++) {
+                gameState.grid[z] = [];
+                for (let x = 0; x < gameState.gridSize; x++) {
+                    gameState.grid[z][x] = null; // Will store character references
+                }
+            }
+        }
+
+        async function loadCharacters() {
+            // Create placeholder characters (in a real game, you'd load 3D models)
+            createCharacter('Lion-O', 5, 5, 0xffaa00, true);
+            createCharacter('Tygra', 7, 5, 0x3b82f6, true);
+            createCharacter('Cheetara', 5, 7, 0x7e22ce, true);
+            
+            // Enemies
+            createCharacter('Mutant', 15, 15, 0x22c55e, false);
+            createCharacter('Mutant', 15, 13, 0x22c55e, false);
+            createCharacter('Mumm-Ra', 13, 15, 0x52525b, false);
+        }
+
+        function createCharacter(name, x, z, color, isPlayer) {
+            // Create character geometry
+            const geometry = new THREE.CapsuleGeometry(0.5, 1.5, 4, 8);
+            const material = new THREE.MeshStandardMaterial({ 
+                color: color,
+                metalness: 0.3,
+                roughness: 0.7
+            });
+            
+            const character = new THREE.Mesh(geometry, material);
+            character.position.set(
+                (x - gameState.gridSize / 2) * gameState.cellSize,
+                1.5,
+                (z - gameState.gridSize / 2) * gameState.cellSize
+            );
+            character.castShadow = true;
+            
+            // Add selection highlight
+            const highlightGeometry = new THREE.RingGeometry(0.6, 0.8, 16);
+            const highlightMaterial = new THREE.MeshBasicMaterial({ 
+                color: 0xffffff,
+                transparent: true,
+                opacity: 0.5,
+                side: THREE.DoubleSide
+            });
+            const highlight = new THREE.Mesh(highlightGeometry, highlightMaterial);
+            highlight.rotation.x = -Math.PI / 2;
+            highlight.position.y = 0.1;
+            highlight.visible = false;
+            character.add(highlight);
+            
+            gameState.scene.add(character);
+            
+            // Store character data
+            const characterData = {
+                mesh: character,
+                name: name,
+                gridX: x,
+                gridZ: z,
+                health: 100,
+                maxHealth: 100,
+                actionPoints: isPlayer ? 2 : 1,
+                maxActionPoints: isPlayer ? 2 : 1,
+                attackRange: 2,
+                moveRange: 4,
+                damage: 25,
+                isPlayer: isPlayer,
+                highlight: highlight
+            };
+            
+            gameState.characters.push(characterData);
+            gameState.grid[z][x] = characterData;
+            
+            return characterData;
+        }
+
+        function setupLights() {
+            // Ambient light
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
+            gameState.scene.add(ambientLight);
+            
+            // Directional light (sun)
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(20, 30, 20);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 1024;
+            directionalLight.shadow.mapSize.height = 1024;
+            gameState.scene.add(directionalLight);
+            
+            // Point light (environment)
+            const pointLight = new THREE.PointLight(0x60a5fa, 0.5, 50);
+            pointLight.position.set(0, 10, 0);
+            gameState.scene.add(pointLight);
+        }
+
+        function setupEventListeners() {
+            // Menu buttons
+            document.getElementById('new-game-btn').addEventListener('click', () => {
+                document.getElementById('main-menu').style.display = 'none';
+                document.getElementById('mission-briefing').style.display = 'block';
+            });
+            
+            document.getElementById('start-mission-btn').addEventListener('click', () => {
+                document.getElementById('mission-briefing').style.display = 'none';
+                document.getElementById('character-info').style.display = 'block';
+                document.getElementById('turn-indicator').style.display = 'block';
+                document.getElementById('ui-container').style.display = 'flex';
+            });
+            
+            // Action buttons
+            document.getElementById('move-btn').addEventListener('click', highlightMovement);
+            document.getElementById('attack-btn').addEventListener('click', highlightAttacks);
+            document.getElementById('end-turn-btn').addEventListener('click', endTurn);
+            
+            // Character selection
+            gameState.renderer.domElement.addEventListener('click', onCharacterClick);
+            
+            // Window resize
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function onCharacterClick(event) {
+            if (!gameState.isPlayerTurn) return;
+            
+            // Calculate mouse position in normalized device coordinates
+            const mouse = new THREE.Vector2();
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+            
+            // Raycasting
+            const raycaster = new THREE.Raycaster();
+            raycaster.setFromCamera(mouse, gameState.camera);
+            
+            // Check character intersection
+            const intersects = raycaster.intersectObjects(
+                gameState.characters.map(c => c.mesh)
+            );
+            
+            if (intersects.length > 0) {
+                const clickedMesh = intersects[0].object;
+                const character = gameState.characters.find(c => c.mesh === clickedMesh);
+                
+                if (character && character.isPlayer && character.actionPoints > 0) {
+                    selectCharacter(character);
+                }
+            }
+        }
+
+        function selectCharacter(character) {
+            // Deselect previous character
+            if (gameState.selectedCharacter) {
+                gameState.selectedCharacter.highlight.visible = false;
+            }
+            
+            // Select new character
+            gameState.selectedCharacter = character;
+            character.highlight.visible = true;
+            
+            // Update UI
+            updateCharacterInfo();
+        }
+
+        function updateCharacterInfo() {
+            if (gameState.selectedCharacter) {
+                const char = gameState.selectedCharacter;
+                document.getElementById('health-value').textContent = 
+                    `${char.health}/${char.maxHealth}`;
+                document.querySelector('.health-fill').style.width = 
+                    `${(char.health / char.maxHealth) * 100}%`;
+                document.getElementById('ap-value').textContent = char.actionPoints;
+                
+                // Update button states
+                document.getElementById('move-btn').disabled = char.actionPoints < 1;
+                document.getElementById('attack-btn').disabled = char.actionPoints < 1;
+                document.getElementById('ability-btn').disabled = char.actionPoints < 1;
+            }
+        }
+
+        function highlightMovement() {
+            if (!gameState.selectedCharacter) return;
+            
+            // Implementation for movement highlighting
+            console.log("Movement highlighted");
+        }
+
+        function highlightAttacks() {
+            if (!gameState.selectedCharacter) return;
+            
+            // Implementation for attack highlighting
+            console.log("Attacks highlighted");
+        }
+
+        function endTurn() {
+            gameState.isPlayerTurn = false;
+            document.getElementById('turn-indicator').innerHTML = '<h3>Γύρος Εχθρού</h3>';
+            
+            // Simulate enemy turn
+            setTimeout(() => {
+                gameState.isPlayerTurn = true;
+                document.getElementById('turn-indicator').innerHTML = '<h3>Γύρος Παίκτη</h3>';
+                
+                // Reset action points for player characters
+                gameState.characters
+                    .filter(c => c.isPlayer)
+                    .forEach(c => {
+                        c.actionPoints = c.maxActionPoints;
+                    });
+                
+                if (gameState.selectedCharacter) {
+                    updateCharacterInfo();
+                }
+            }, 2000);
+        }
+
+        function onWindowResize() {
+            gameState.camera.aspect = window.innerWidth / window.innerHeight;
+            gameState.camera.updateProjectionMatrix();
+            gameState.renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            // Update controls
+            if (gameState.controls) {
+                gameState.controls.update();
+            }
+            
+            // Simple animation for characters
+            const time = Date.now() * 0.001;
+            gameState.characters.forEach(character => {
+                character.mesh.position.y = 1.5 + Math.sin(time + character.gridX) * 0.1;
+            });
+            
+            // Render scene
+            gameState.renderer.render(gameState.scene, gameState.camera);
+        }
+
+        // Start loading
+        window.addEventListener('load', () => {
+            setTimeout(initGame, 2000); // Simulate loading time
+        });
+    </script>
+</body>
+</html>
